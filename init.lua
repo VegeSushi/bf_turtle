@@ -89,6 +89,32 @@ local function move_and_execute(pos, node)
             end)
             return
         end
+    elseif skipping_forward == 1 then
+        if cmd == "[" then
+            unmatched_brackets = unmatched_brackets + 1
+        elseif cmd == "]" then
+            unmatched_brackets = unmatched_brackets - 1
+        end
+
+        if unmatched_brackets == 0 then
+            skipping_forward = 0  -- stop skipping
+        else
+            local next_pos = vector.add(pos, dir)
+            minetest.set_node(pos, {name="air"})
+            minetest.set_node(next_pos, node)
+
+            local new_meta = minetest.get_meta(next_pos)
+            new_meta:set_string("array", minetest.serialize(tape))
+            new_meta:set_int("pointer", pointer)
+            new_meta:set_int("unmatched_brackets", unmatched_brackets)
+            new_meta:set_int("moving_back", moving_back)
+            new_meta:set_int("skipping_forward", skipping_forward)
+
+            minetest.after(0.05, function()
+                move_and_execute(next_pos, node)
+            end)
+            return
+        end
     else
         if cmd == ">" then
             pointer = pointer + 1
@@ -103,17 +129,24 @@ local function move_and_execute(pos, node)
             minetest.chat_send_all("<BF> " .. string.char(tape[pointer] or 0))
         elseif cmd == "[" then
             if (tape[pointer] or 0) == 0 then
-                local skip_brackets = 1
-                local iter_pos = vector.add(below_pos, dir)
-                while skip_brackets > 0 do
-                    local n = minetest.get_node_or_nil(iter_pos)
-                    if not n or not command_nodes[n.name] then break end
-                    local c = command_nodes[n.name]
-                    if c == "[" then skip_brackets = skip_brackets + 1
-                    elseif c == "]" then skip_brackets = skip_brackets - 1 end
-                    iter_pos = vector.add(iter_pos, dir)
-                end
-                below_pos = vector.subtract(iter_pos, dir)
+                skipping_forward = 1
+                unmatched_brackets = 1
+
+                local next_pos = vector.add(pos, dir)
+                minetest.set_node(pos, {name="air"})
+                minetest.set_node(next_pos, node)
+
+                local new_meta = minetest.get_meta(next_pos)
+                new_meta:set_string("array", minetest.serialize(tape))
+                new_meta:set_int("pointer", pointer)
+                new_meta:set_int("unmatched_brackets", unmatched_brackets)
+                new_meta:set_int("moving_back", moving_back)
+                new_meta:set_int("skipping_forward", skipping_forward)
+
+                minetest.after(0.05, function()
+                    move_and_execute(next_pos, node)
+                end)
+                return
             end
         elseif cmd == "]" then
             if (tape[pointer] or 0) ~= 0 then
@@ -186,5 +219,6 @@ minetest.register_node("bf_turtle:turtle", {
 
         meta:set_int("pointer", 1)
         meta:set_int("unmatched_brackets", 0)
+        meta:set_int("moving_back", 0)
     end,
 })
