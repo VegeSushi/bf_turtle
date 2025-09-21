@@ -122,9 +122,9 @@ local function move_and_execute(pos, node)
         elseif cmd == "<" then
             pointer = math.max(pointer - 1, 1)
         elseif cmd == "+" then
-            tape[pointer] = (tape[pointer] or 0) + 1
+            tape[pointer] = ((tape[pointer] or 0) + 1) % 256
         elseif cmd == "-" then
-            tape[pointer] = (tape[pointer] or 0) - 1
+            tape[pointer] = ((tape[pointer] or 0) - 1) % 256
         elseif cmd == "." then
             minetest.chat_send_all("<BF> " .. string.char(tape[pointer] or 0))
         elseif cmd == "[" then
